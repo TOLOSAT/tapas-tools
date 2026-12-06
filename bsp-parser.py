@@ -87,8 +87,8 @@ def generate_peripherals_conf(peripherals, output_directory):
         return f"#define {periph.upper()} {index}u"
     def generate_desc_table_entry(periph):
         return f"    {{ .p_inst = &{periph.lower()}_inst }},"
-    def generate_conf_table_entry(periph, p_type, p_synchro, p_flow_type):
-        return (f"    {{ .peripheral = {ref}, .p_conf = &{periph.lower()}_conf, .type = PERIPHERAL_{p_type.upper()}, .synchronisation = PERIPHERAL_{p_synchro.upper()}, "
+    def generate_conf_table_entry(periph, p_type, p_flow_type):
+        return (f"    {{ .peripheral = {ref}, .p_conf = &{periph.lower()}_conf, .type = PERIPHERAL_{p_type.upper()}, "
                 f".flow_type = PERIPHERAL_{p_flow_type.upper()} }},")
     def generate_c_conf(periph, p_type, params):
         conf_name = f"{periph.lower()}_conf"
@@ -127,15 +127,14 @@ static {struct_name} {inst_name} = {{ 0 }};
     for index, periph in enumerate(peripherals, start=1):
         ref = periph["ref"]
         p_type = periph["type"]
-        p_synchro = periph["synchronisation"]
         p_flow_type = periph["flow_type"]
         defines.append(generate_define_value(ref, index))
         desc_table_entries.append(generate_desc_table_entry(ref))
-        conf_table_entries.append(generate_conf_table_entry(ref, p_type, p_synchro, p_flow_type))
+        conf_table_entries.append(generate_conf_table_entry(ref, p_type, p_flow_type))
         # For additional parameters, we take all the keys other than ref,type,mode,flow
         params = {}
         for key, value in periph.items():
-            if key not in ["ref", "type", "synchronisation", "flow_type"]:
+            if key not in ["ref", "type", "flow_type"]:
                 params[key] = value
         instances.append(generate_c_conf(ref, p_type, params))
         instances.append(generate_c_inst(ref, p_type))
