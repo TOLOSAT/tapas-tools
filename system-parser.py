@@ -165,17 +165,17 @@ const taskConf_t IN_CONFIG_SECTION g_tasks_conf_table[] =
     write_generated_file(tasks_h_filename, tasks_h_content)
 
 # ==============================================================================
-# ===================== Generation of buffers configuration ====================
+# ===================== Generation of queues configuration ====================
 # ==============================================================================
 
-def generate_buffers_conf(buffers, output_directory):
-    buffers_c_filename = os.path.join(output_directory, "buffers_conf.c")
-    buffers_h_filename = os.path.join(output_directory, "buffers_conf.h")
+def generate_queues_conf(queues, output_directory):
+    queues_c_filename = os.path.join(output_directory, "queues_conf.c")
+    queues_h_filename = os.path.join(output_directory, "queues_conf.h")
 
-    buffer_defines = ""
-    buffer_defs = ""
-    buffer_static_conf_entries = ""
-    for i, buf in enumerate(buffers, start=1):
+    queue_defines = ""
+    queue_defs = ""
+    queue_static_conf_entries = ""
+    for i, buf in enumerate(queues, start=1):
         ref = buf["ref"]
         sender = buf["sender_ref"]
         receiver = buf["receiver_ref"]
@@ -185,34 +185,34 @@ def generate_buffers_conf(buffers, output_directory):
         depth = str(buf["depth"])
         if depth.isdigit():
             depth += "u"
-        buffer_defines += f"#define {ref} {i}u\n"
-        buffer_defs += f"#define {ref}_MSG_SIZE {width} /**< {ref} Message Size */\n"
-        buffer_defs += f"#define {ref}_MSG_NB {depth} /**< {ref} Message Number */\n"
-        buffer_static_conf_entries += f"    {{ .buffer = {ref}, .sender = {sender}, .receiver = {receiver}, .max_size = {ref}_MSG_SIZE, .max_nb = {ref}_MSG_NB }},\n"
-    buffer_static_conf_entries += f"    {{ 0 }}"
+        queue_defines += f"#define {ref} {i}u\n"
+        queue_defs += f"#define {ref}_MSG_SIZE {width} /**< {ref} Message Size */\n"
+        queue_defs += f"#define {ref}_MSG_NB {depth} /**< {ref} Message Number */\n"
+        queue_static_conf_entries += f"    {{ .queue = {ref}, .sender = {sender}, .receiver = {receiver}, .max_size = {ref}_MSG_SIZE, .max_nb = {ref}_MSG_NB }},\n"
+    queue_static_conf_entries += f"    {{ 0 }}"
 
     header_h = f"""/**
- * @file    buffers_conf.h
- * @brief   Header file for buffer configuration
+ * @file    queues_conf.h
+ * @brief   Header file for queue configuration
  * @author  Auto-generated
  *
  * @copyright Copyright (c) TOLOSAT 2026
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#ifndef BUFFERS_CONF_H
-#define BUFFERS_CONF_H
+#ifndef QUEUES_CONF_H
+#define QUEUES_CONF_H
 
 /***************************** Macros Definitions ****************************/
 
-#define NB_BUFFERS {len(buffers)}u
+#define NB_QUEUES {len(queues)}u
 
-{buffer_defines}
-#endif /* BUFFERS_CONF_H */
+{queue_defines}
+#endif /* QUEUES_CONF_H */
 """
     header_c = f"""/**
- * @file    buffers_conf.c
- * @brief   Source file storing configuration table for buffers
+ * @file    queues_conf.c
+ * @brief   Source file storing configuration table for queues
  * @author  Auto-generated
  *
  * @copyright Copyright (c) TOLOSAT 2026
@@ -222,24 +222,24 @@ def generate_buffers_conf(buffers, output_directory):
 /******************************* Include Files *******************************/
 
 #include "kernel_types.h"
-#include "buffers_conf.h"
+#include "queues_conf.h"
 #include "tasks_conf.h"
 
 /***************************** Macros Definitions ****************************/
 
-{buffer_defs}
+{queue_defs}
 """
     c_content = header_c + "/*************************** Variables Declarations **************************/\n"
     c_content += "\n/*************************** Variables Definitions ***************************/\n\n"
     c_content += f"""/**
- * @var     g_buffers_conf_table
- * @brief   Configuration table where all buffers' static parameters are stored
+ * @var     g_queues_conf_table
+ * @brief   Configuration table where all queues' static parameters are stored
  */
-const bufferConf_t IN_CONFIG_SECTION g_buffers_conf_table[] =
-{{\n{buffer_static_conf_entries}\n}};
+const queueConf_t IN_CONFIG_SECTION g_queues_conf_table[] =
+{{\n{queue_static_conf_entries}\n}};
 """
-    write_generated_file(buffers_h_filename, header_h)
-    write_generated_file(buffers_c_filename, c_content)
+    write_generated_file(queues_h_filename, header_h)
+    write_generated_file(queues_c_filename, c_content)
 
 # ==============================================================================
 # ===================== Generation of mutexes configuration ====================
@@ -521,7 +521,7 @@ def generate_system_conf_header(output_directory):
 
 /******************************* Include Files *******************************/
 
-#include "buffers_conf.h"
+#include "queues_conf.h"
 #include "tasks_conf.h"
 #include "mutex_conf.h"
 #include "fs_conf.h"
@@ -549,7 +549,7 @@ def main():
     system = data.get("system", {})
 
     # Validate required fields before generating configuration
-    required_fields = ["tasks", "buffers", "mutexes", "files", "timers", "reportevent"]
+    required_fields = ["tasks", "queues", "mutexes", "files", "timers", "reportevent"]
 
     for field in required_fields:
         if field not in system:
@@ -557,7 +557,7 @@ def main():
 
     # Generate configuration sections
     generate_tasks_conf(system["tasks"], args.output)
-    generate_buffers_conf(system["buffers"], args.output)
+    generate_queues_conf(system["queues"], args.output)
     generate_mutexes_conf(system["mutexes"], args.output)
     generate_files_conf(system["files"], args.output)
     generate_timers_conf(system["timers"], args.output)
